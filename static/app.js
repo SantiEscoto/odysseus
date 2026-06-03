@@ -3,6 +3,7 @@
 // ES6 module — entry point, no exports (wires all modules together)
 // ============================================
 import { initI18n, t as i18nT, onLocaleChange, applyTranslations, setChatMeta } from './js/i18n.js';
+import { initTtsLang } from './js/tts-lang.js';
 import Storage from './js/storage.js';
 import uiModule from './js/ui.js';
 import fileHandlerModule from './js/fileHandler.js';
@@ -39,7 +40,7 @@ import themeModule from './js/theme.js';
 import cookbookModule from './js/cookbook.js';
 import groupModule from './js/group.js';
 import * as researchPanelModule from './js/research/panel.js';
-import ttsModule from './js/tts-ai.js';
+import ttsModule, { setChatVoiceMode } from './js/tts-ai.js';
 import spinnerModule from './js/spinner.js';
 import { initKeyboardShortcuts } from './js/keyboard-shortcuts.js';
 import { initSidebarLayout, syncRailSide } from './js/sidebar-layout.js';
@@ -2156,23 +2157,27 @@ function initializeEventListeners() {
     checkPickerOverflow();
   })();
 
-  // TTS Mode toggle (separate from overflow IIFE for safety)
+  // TTS / voice mode toggle (auto-read each assistant reply)
   (function initTTSToggle() {
     const ttsBtn = document.getElementById('overflow-tts-btn');
     if (!ttsBtn) return;
     try {
       const st = loadToggleState();
       if (st.ttsMode) {
-        ttsBtn.classList.add('active');
-        if (window.aiTTSManager) window.aiTTSManager.autoPlay = true;
+        setChatVoiceMode(true, { persist: false, notify: false });
       }
-    } catch(e) {}
+    } catch (e) {}
 
-    ttsBtn.addEventListener('click', () => {
+    ttsBtn.addEventListener('click', async () => {
+      const mgr = window.aiTTSManager;
+      if (mgr) await mgr.checkAvailability();
+      if (!mgr?.available) {
+        uiModule.showToast(i18nT('tts.toast.unavailable'));
+        setChatVoiceMode(false, { notify: false });
+        return;
+      }
       const isActive = !ttsBtn.classList.contains('active');
-      ttsBtn.classList.toggle('active', isActive);
-      if (window.aiTTSManager) window.aiTTSManager.autoPlay = isActive;
-      const s = loadToggleState(); s.ttsMode = isActive; saveToggleState(s);
+      setChatVoiceMode(isActive, { notify: true });
       updatePlusDot();
     });
   })();
@@ -3411,9 +3416,10 @@ function initializeEventListeners() {
 function startOdysseusApp() {
   if (window.__odysseusAppStarted) return;
   window.__odysseusAppStarted = true;
-  void initI18n().then(() => {
+  void initI18n().then(async () => {
     _applyWelcomeI18nCopy();
     _bindWelcomeLocaleHook();
+    await initTtsLang();
   });
   // Set CSS variables
   document.documentElement.style.setProperty('--line-height', '20px');

@@ -8,6 +8,8 @@ import { clearDockSide } from './modalSnap.js';
 import { sortModelIds } from './modelSort.js';
 import { isAltGrEvent } from './platform.js';
 import { t } from './i18n.js';
+import { resolveSpeechLang } from './tts-lang.js';
+import { resolveBrowserVoice } from './browser-tts-voice.js';
 
 let initialized = false;
 let modalEl = null;
@@ -868,13 +870,25 @@ async function initTtsSettings() {
   }
   syncTtsDisabled();
   updateVisibility();
+  syncOverflowTtsBtn();
+
+  function syncOverflowTtsBtn() {
+    const ttsOff = (ttsEnabledToggle && !ttsEnabledToggle.checked)
+      || !provSel.value || provSel.value === 'disabled';
+    const overflowTts = document.getElementById('overflow-tts-btn');
+    if (overflowTts) overflowTts.style.display = ttsOff ? 'none' : '';
+    if (ttsOff && window.setChatVoiceMode) {
+      window.setChatVoiceMode(false, { notify: false });
+    }
+  }
 
   async function saveTTS() {
     try {
       await fetch('/api/auth/settings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tts_enabled: ttsEnabledToggle ? ttsEnabledToggle.checked : true, tts_provider: provSel.value, tts_model: getModel() || 'tts-1', tts_voice: getVoice() || 'alloy', tts_speed: speedSelect.value || '1' }) });
       ttsMsg.textContent = 'Saved'; ttsMsg.style.color = 'var(--fg)'; setTimeout(() => { ttsMsg.textContent = ''; }, 2000);
-      if (window.aiTTSManager) window.aiTTSManager.checkAvailability();
+      syncOverflowTtsBtn();
+      if (window.aiTTSManager) await window.aiTTSManager.checkAvailability();
     } catch (e) { ttsMsg.textContent = 'Failed to save'; ttsMsg.style.color = 'var(--red)'; }
   }
 
@@ -916,20 +930,18 @@ async function initTtsSettings() {
         ttsMsg.textContent = 'Select a provider first'; ttsMsg.style.color = 'var(--red, #e55)';
         setTimeout(function() { ttsMsg.textContent = ''; }, 2000); return;
       }
-      var testText = 'Hello, this is a test of text to speech.';
+      var speechLang = resolveSpeechLang('');
+      var testText = speechLang.startsWith('es')
+        ? 'Hola, esta es una prueba de lectura en voz alta.'
+        : 'Hello, this is a test of text to speech.';
       previewPlaying = true; previewBtn.textContent = 'Loading...';
       try {
         if (prov === 'browser') {
           if (!('speechSynthesis' in window)) throw new Error('Browser TTS not supported');
           var utt = new SpeechSynthesisUtterance(testText);
-          var voiceVal = getVoice();
-          if (voiceVal) {
-            var voices = window.speechSynthesis.getVoices();
-            var target = voiceVal.toLowerCase();
-            var match = voices.find(function(v) { return v.name.toLowerCase() === target; }) ||
-                        voices.find(function(v) { return v.name.toLowerCase().includes(target); });
-            if (match) utt.voice = match;
-          }
+          utt.lang = resolveSpeechLang(testText);
+          var voicePick = await resolveBrowserVoice(utt.lang, getVoice() || '');
+          if (voicePick) utt.voice = voicePick;
           utt.rate = parseFloat(speedSelect.value) || 1;
           previewBtn.textContent = 'Stop'; previewBtn.style.borderColor = 'var(--red, #e55)';
           await new Promise(function(resolve, reject) {

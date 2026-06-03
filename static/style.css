@@ -3247,6 +3247,17 @@ body.bg-pattern-sparkles {
     .msg-actions {
       display:inline-flex; align-items:center; gap:4px;
     }
+    .ai-tts-button.msg-action-btn {
+      background:none; border:none;
+      color:var(--color-muted-alt); cursor:pointer;
+      padding:2px 6px; border-radius:4px;
+      transition: color .15s;
+      line-height:1;
+      display:inline-flex; align-items:center; justify-content:center;
+    }
+    .ai-tts-button.msg-action-btn:hover { color:var(--accent); }
+    .ai-tts-button.msg-action-btn.playing,
+    .ai-tts-button.msg-action-btn.loading { color:var(--accent); }
     .footer-copy-btn {
       background:none; border:none;
       color:var(--color-muted-alt); cursor:pointer;
@@ -20965,6 +20976,34 @@ body.gallery-selecting .gallery-dl-btn,
 }
 .locale-seg-btn:not(.active):hover {
   color: color-mix(in srgb, var(--fg) 70%, transparent);
+}
+
+.settings-tts-lang-block {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.settings-tts-lang-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.settings-tts-lang-desc {
+  margin-bottom: 8px !important;
+}
+.settings-tts-lang-select {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
 }
 
 .settings-appearance-panel {

@@ -10,6 +10,7 @@ import { initModelPicker, updateModelPicker } from './modelPicker.js';
 import themeModule from './theme.js';
 import spinnerModule from './spinner.js';
 import { t, setChatMeta } from './i18n.js';
+import { refreshListenButtonsInChat } from './tts-ai.js';
 
 const API_BASE = window.location.origin;
 
@@ -1668,6 +1669,7 @@ export async function selectSession(id, { keepSidebar = false } = {}) {
       // Don't highlight empty sessions — feels like nothing is selected
       document.querySelectorAll('.list-item.active-session').forEach(el => el.classList.remove('active-session'));
     }
+    refreshListenButtonsInChat(chatHistory);
     uiModule.scrollHistoryInstant();
 
     // Fade in and re-enable message animations
@@ -2352,6 +2354,7 @@ async function _arcPeekOpen(sid) {
           try { addMsg(msg.role, content, model, msg.metadata || null); } catch (e) { console.warn('Failed to render message:', e); }
         }
       }
+      refreshListenButtonsInChat(chatBox);
     }
     if (window.uiModule) window.uiModule.scrollHistory();
   } catch (e) {
