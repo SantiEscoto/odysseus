@@ -4,6 +4,7 @@
 
 import { IS_MAC, isAltGrEvent } from './platform.js';
 import { t, setChatMeta } from './i18n.js';
+import { attachListenButton } from './tts-ai.js';
 
 const _defaultKeybinds = {
   search: 'ctrl+k', toggle_sidebar: 'ctrl+alt+b', new_session: 'ctrl+alt+n',
@@ -168,11 +169,18 @@ export function initKeyboardShortcuts(modules) {
     if (_matchesCombo(e, kb.tts)) {
       e.preventDefault();
       var mgr = window.aiTTSManager;
-      if (!mgr || !mgr.available) return;
+      if (!mgr) return;
+      const canListen = mgr.canUseBrowserOnly?.() || (mgr.available && mgr._provider !== 'disabled');
+      if (!canListen) {
+        uiModule.showToast(t('tts.toast.unavailable'));
+        return;
+      }
       if (mgr.isPlaying || mgr._processing) { mgr.stop(); return; }
       var allAI = document.querySelectorAll('#chat-history .msg-ai');
       for (var i = allAI.length - 1; i >= 0; i--) {
-        var ttsBtn = allAI[i].querySelector('.ai-tts-button');
+        var msg = allAI[i];
+        attachListenButton(msg);
+        var ttsBtn = msg.querySelector('.ai-tts-button, [data-action="listen"]');
         if (ttsBtn) { ttsBtn.click(); return; }
       }
       return;

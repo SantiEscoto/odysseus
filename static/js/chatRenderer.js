@@ -3,7 +3,7 @@
 
 import uiModule from './ui.js';
 import markdownModule from './markdown.js';
-import { addAITTSButton } from './tts-ai.js';
+import { attachListenButton } from './tts-ai.js';
 import { providerLogo } from './providers.js';
 import settingsModule from './settings.js';
 import spinnerModule from './spinner.js';
@@ -1461,6 +1461,8 @@ export function createMsgFooter(msgElement) {
   }
 
   footer.appendChild(actions);
+  // Footer is not on msgElement yet — pass actions so listen button is not skipped.
+  attachListenButton(msgElement, null, actions);
   return footer;
 }
 
